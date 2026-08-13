@@ -1,0 +1,20 @@
+# Local jobs and course data (never publish)
+jobs/
+*.media
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.ts
+*.aac
+*.m4a
+*.mp3
+*.wav
+*.flac
+transcript/raw.*
+audio/
+logs/
+state.json
+.venv/
+__pycache__/
+*.py[cod]

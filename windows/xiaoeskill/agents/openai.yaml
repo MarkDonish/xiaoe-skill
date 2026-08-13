@@ -1,0 +1,4 @@
+interface:
+  display_name: "Xiaoetong offline notes (Windows)"
+  short_description: "Authorized replay to local transcript and Obsidian notes"
+  default_prompt: "Use $xiaoeskill for one authorized Xiaoetong replay, following the offline-first route and local quality/mirror checks."
