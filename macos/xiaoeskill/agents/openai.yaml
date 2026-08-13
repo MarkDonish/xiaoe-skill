@@ -1,4 +1,4 @@
 interface:
   display_name: "Xiaoetong offline notes (macOS)"
-  short_description: "Authorized replay to local transcript and Obsidian notes"
-  default_prompt: "Use $xiaoeskill for one authorized Xiaoetong replay, following the offline-first route and local quality/mirror checks."
+  short_description: "Codex Browser first; authorized replay to local transcript and Obsidian notes"
+  default_prompt: "Use $xiaoeskill for one authorized Xiaoetong replay. Prefer Codex Browser only when its explicit browser contract is verified; otherwise follow the offline-first fallback and report MEDIA_ACQUISITION_BLOCKED when no legal media route is available."

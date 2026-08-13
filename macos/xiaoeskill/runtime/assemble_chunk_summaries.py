@@ -7,25 +7,51 @@ import argparse
 import hashlib
 import json
 import os
+import stat
 import sys
 from pathlib import Path
 from typing import Any
 
 
+def validate_path_components(path: Path, label: str) -> Path:
+    lexical = Path(os.path.abspath(path))
+    reparse_flag = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)
+    for component in (lexical, *lexical.parents):
+        try:
+            metadata = component.lstat()
+        except FileNotFoundError:
+            continue
+        except OSError as exc:
+            raise ValueError(f"{label}_path_uninspectable") from exc
+        if stat.S_ISLNK(metadata.st_mode) or (
+            os.name == "nt"
+            and bool(getattr(metadata, "st_file_attributes", 0) & reparse_flag)
+        ):
+            raise ValueError(f"{label}_path_is_symlinked_or_reparse_point")
+    return lexical
+
+
+def configured_root(raw_value: str, label: str) -> Path:
+    candidate = Path(raw_value).expanduser()
+    validate_path_components(candidate, f"configured_{label}_root")
+    return Path(os.path.abspath(candidate)).resolve()
+
+
 def data_dir() -> Path:
     configured = os.environ.get("XIAOESKILL_DATA_DIR")
     if configured:
-        return Path(configured).expanduser().resolve()
+        return configured_root(configured, "data")
     if os.name == "nt":
         return Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "xiaoeskill"
     return Path.home() / ".local" / "share" / "xiaoeskill"
 
 
 def jobs_root() -> Path:
+    data = data_dir()
     configured = os.environ.get("XIAOESKILL_JOBS_DIR")
     if configured:
-        return Path(configured).expanduser().resolve()
-    return data_dir() / "jobs"
+        return configured_root(configured, "jobs")
+    return data / "jobs"
 
 
 def sha256(path: Path) -> str:
@@ -316,11 +342,12 @@ def parse_args() -> argparse.Namespace:
 
 
 def safe_job_dir(value: str) -> Path:
-    requested = Path(value).expanduser()
-    if requested.is_symlink():
-        raise ValueError("job directory is unavailable or unsafe")
-    job = requested.resolve()
     root = jobs_root()
+    try:
+        requested = validate_path_components(Path(value).expanduser(), "job directory")
+    except ValueError as exc:
+        raise ValueError("job directory is unavailable or unsafe") from exc
+    job = requested.resolve()
     if not job.is_dir() or not job.is_relative_to(root) or job == root:
         raise ValueError("job directory is unavailable or outside the jobs root")
     return job

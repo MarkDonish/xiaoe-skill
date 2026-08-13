@@ -12,6 +12,7 @@ import json
 import os
 import shutil
 import socket
+import stat
 import ssl
 import sys
 import threading
@@ -24,20 +25,57 @@ from pathlib import Path
 from typing import Any
 
 
+class AcquisitionError(ValueError):
+    def __init__(self, code: str, message: str, retryable: bool = False) -> None:
+        super().__init__(message)
+        self.code = code
+        self.retryable = retryable
+
+
+def validate_path_components(path: Path, label: str) -> Path:
+    lexical = Path(os.path.abspath(path))
+    reparse_flag = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)
+    for component in (lexical, *lexical.parents):
+        try:
+            metadata = component.lstat()
+        except FileNotFoundError:
+            continue
+        except OSError as exc:
+            raise AcquisitionError("UNSAFE_CONFIGURED_PATH", f"{label} path is uninspectable") from exc
+        if stat.S_ISLNK(metadata.st_mode) or (
+            os.name == "nt"
+            and bool(getattr(metadata, "st_file_attributes", 0) & reparse_flag)
+        ):
+            raise AcquisitionError("UNSAFE_CONFIGURED_PATH", f"{label} path is symlinked or reparse-pointed")
+    return lexical
+
+
+def configured_root(raw_value: str, label: str) -> Path:
+    candidate = Path(raw_value).expanduser()
+    try:
+        lexical = validate_path_components(candidate, f"configured {label} root")
+    except AcquisitionError as exc:
+        raise AcquisitionError(exc.code, f"configured {label} root is unsafe") from exc
+    return lexical.resolve()
+
+
 def data_dir() -> Path:
     configured = os.environ.get("XIAOESKILL_DATA_DIR")
     if configured:
-        return Path(configured).expanduser().resolve()
+        return configured_root(configured, "data")
     if os.name == "nt":
         return Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "xiaoeskill"
     return Path.home() / ".local" / "share" / "xiaoeskill"
 
 
 def jobs_root() -> Path:
+    data = data_dir()
     configured = os.environ.get("XIAOESKILL_JOBS_DIR")
     if configured:
-        return Path(configured).expanduser().resolve()
-    return data_dir() / "jobs"
+        return configured_root(configured, "jobs")
+    return data / "jobs"
+
+
 MAX_REQUEST_BYTES = 32 * 1024
 MAX_PLAYLIST_BYTES = 4 * 1024 * 1024
 DEFAULT_MAX_SEGMENT_BYTES = 256 * 1024 * 1024
@@ -49,13 +87,6 @@ BLOCKED_PLAYLIST_TAGS = (
     "#EXT-X-MAP",
 )
 TUN_FAKE_IP_NETWORKS = (ipaddress.ip_network("198.18.0.0/15"),)
-
-
-class AcquisitionError(ValueError):
-    def __init__(self, code: str, message: str, retryable: bool = False) -> None:
-        super().__init__(message)
-        self.code = code
-        self.retryable = retryable
 
 
 @dataclass(frozen=True)
@@ -103,13 +134,15 @@ def emit(event: str, **payload: Any) -> None:
 
 
 def safe_job_dir(value: str) -> Path:
+    root = jobs_root()
     requested = Path(value).expanduser()
-    if requested.is_symlink():
-        raise AcquisitionError("INVALID_JOB", "job directory is unavailable or unsafe")
-    job = requested.resolve()
+    try:
+        lexical = validate_path_components(requested, "job directory")
+    except AcquisitionError as exc:
+        raise AcquisitionError("INVALID_JOB", "job directory is unavailable or unsafe") from exc
+    job = lexical.resolve()
     if not job.is_dir():
         raise AcquisitionError("INVALID_JOB", "job directory is unavailable or unsafe")
-    root = jobs_root()
     if not job.is_relative_to(root) or job == root:
         raise AcquisitionError("INVALID_JOB", "job directory is outside the xiaoeskill jobs root")
     return job

@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import stat
 import subprocess
 import sys
 import time
@@ -20,23 +21,46 @@ from urllib.parse import urlsplit
 
 import websocket
 
-DEFAULT_CDP = os.environ.get("XIAOESKILL_BROWSER_CDP_URL", "http://127.0.0.1:19825")
+
+def validate_path_components(path: Path, label: str) -> Path:
+    lexical = Path(os.path.abspath(path))
+    reparse_flag = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)
+    for component in (lexical, *lexical.parents):
+        try:
+            metadata = component.lstat()
+        except FileNotFoundError:
+            continue
+        except OSError as exc:
+            raise ValueError(f"{label}_path_uninspectable") from exc
+        if stat.S_ISLNK(metadata.st_mode) or (
+            os.name == "nt"
+            and bool(getattr(metadata, "st_file_attributes", 0) & reparse_flag)
+        ):
+            raise ValueError(f"{label}_path_is_symlinked_or_reparse_point")
+    return lexical
+
+
+def configured_root(raw_value: str, label: str) -> Path:
+    candidate = Path(raw_value).expanduser()
+    lexical = validate_path_components(candidate, f"configured_{label}_root")
+    return lexical.resolve()
 
 
 def data_dir() -> Path:
     configured = os.environ.get("XIAOESKILL_DATA_DIR")
     if configured:
-        return Path(configured).expanduser().resolve()
+        return configured_root(configured, "data")
     if os.name == "nt":
         return Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "xiaoeskill"
     return Path.home() / ".local" / "share" / "xiaoeskill"
 
 
 def jobs_root() -> Path:
+    data = data_dir()
     configured = os.environ.get("XIAOESKILL_JOBS_DIR")
     if configured:
-        return Path(configured).expanduser().resolve()
-    return data_dir() / "jobs"
+        return configured_root(configured, "jobs")
+    return data / "jobs"
 
 
 def emit(payload: dict[str, object], *, error: bool = False) -> None:
@@ -53,7 +77,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--replay-id", required=True)
     p.add_argument("--job-dir", required=True)
     p.add_argument("--referer", required=True)
-    p.add_argument("--cdp-url", default=DEFAULT_CDP)
+    p.add_argument("--cdp-url", default=None)
     p.add_argument("--probe-seconds", type=float, default=4.0)
     p.add_argument("--confirm-offline-backup", action="store_true")
     p.add_argument("--dry-run", action="store_true")
@@ -63,8 +87,21 @@ def parse_args() -> argparse.Namespace:
 def validate_scope(args: argparse.Namespace) -> None:
     if not args.confirm_offline_backup:
         raise ValueError("offline_backup_confirmation_required")
-    job = Path(args.job_dir).expanduser().resolve()
+    cdp_url = args.cdp_url
+    if cdp_url is None:
+        cdp_url = os.environ.get("XIAOESKILL_BROWSER_CDP_URL")
+    if not isinstance(cdp_url, str) or not cdp_url.strip():
+        raise ValueError("cdp_endpoint_required")
+    parsed_cdp = urlsplit(cdp_url.strip())
+    if parsed_cdp.scheme not in {"http", "https"} or not parsed_cdp.netloc:
+        raise ValueError("invalid_cdp_endpoint")
+    args.cdp_url = cdp_url.strip()
     root = jobs_root()
+    try:
+        lexical = validate_path_components(Path(args.job_dir).expanduser(), "job directory")
+    except ValueError as exc:
+        raise ValueError("invalid_job_dir") from exc
+    job = lexical.resolve()
     if not job.is_dir() or not job.is_relative_to(root) or job == root:
         raise ValueError("invalid_job_dir")
     referer = urlsplit(args.referer)

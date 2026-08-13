@@ -1,14 +1,23 @@
-# Xiaoetong Codex 技能
+# 小鹅通多 Agent 本地课程处理技能
 
-本仓库提供一个可公开发布、离线优先的 Codex 技能：把操作者已经获准
-访问的一场小鹅通回放，处理为本地逐字稿、受边界约束的课程产物，以及由
-操作者指定的 Obsidian 笔记。Agent 只负责轻量编排；媒体、语音识别、状态、
-哈希和日志都留在本机。
+这是一个可公开发布、离线优先的多 Agent 技能仓库：把操作者已经获准访问的一场
+小鹅通回放，处理为本地逐字稿、受边界约束的课程产物，再写入操作者指定的
+Obsidian 笔记库。Codex 是首选入口，Codex Browser 是首选浏览器整合；其他 Agent
+只有在自己的宿主能力满足[兼容性契约](docs/AGENT_COMPATIBILITY.md)并完成新鲜验证
+时，才能复用同一份本地流水线。能力未验证时，浏览器 HLS 明确不可用，转到本地
+媒体/官方导出或报告阻塞，不会猜朋友的路径、端口或登录态。
 
-仓库不包含浏览器状态、Cookie、Token、凭据、课程媒体、逐字稿、模型文件、
-二进制依赖或个人知识库数据。clear-HLS 路径有明确边界：必须先取得个人离线
-备份授权，只接受浏览器已经观察到的一个 clear VOD manifest（通过 stdin 传递），
-拒绝 DRM、加密、非 VOD 和不安全主机，并且绝不持久化签名 URL 或会话材料。
+## 支持边界一览
+
+| 能力层 | 适用对象 | 浏览器路线 | 最小交付 |
+| --- | --- | --- | --- |
+| Codex（优先） | 有 Codex Browser、文件读写和本地 shell 的 Codex | 满足显式浏览器契约时优先走可见回放页；否则自动回到离线优先顺序 | 本地媒体/转写/Obsidian 目标均由操作者确认 |
+| 宿主原生 skill agent | 有自己的 skill loader、工具、浏览器/音频/vault 适配器的 Agent | 由该宿主逐项验证；工具存在不等于有小鹅通登录态 | 宿主路径、工具和目标目录的验证证据 |
+| 通用 agent | 无可验证浏览器或完整本地工具契约的 Agent | 不支持浏览器 HLS，只接收操作者提供的本地媒体或官方导出 | 离线流水线结果，或 `information missing`/`MEDIA_ACQUISITION_BLOCKED` |
+
+具体的契约字段、降级状态和可复制 onboarding prompt 见
+[`docs/AGENT_COMPATIBILITY.md`](docs/AGENT_COMPATIBILITY.md)。安装时先看
+[`docs/INSTALLATION.md`](docs/INSTALLATION.md)，不要假设另一个人的 Agent root。
 
 ## 包结构
 
@@ -16,59 +25,50 @@
 references，以及它所调用的 portable Python/Node runtime 的完整副本。
 
 ```text
-macos/xiaoeskill/   # copy this folder as a skill on macOS
-windows/xiaoeskill/ # copy this folder as a skill on Windows
-shared/             # canonical runtime/references used for parity checks
+macos/xiaoeskill/   # 在 macOS 选择此包
+windows/xiaoeskill/ # 在 Windows 选择此包（Windows-first 安装示例见 docs）
+shared/             # canonical runtime/references 与 parity checker，不作为第三包安装
+docs/               # Agent 兼容性契约与按主机安装/验证流程
 ```
 
-包内 runtime 是有意复制的，因此复制任一平台目录时不依赖仓库相对路径。
-`shared/` 是审阅与一致性检查副本，不要把它作为第三个技能包安装。
+包内 runtime 是有意复制的，因此复制任一平台目录时不依赖仓库相对路径。`shared/`
+是审阅与一致性检查副本，不要把它作为第三个技能包安装。
 
-## macOS 安装
+## Windows-first 安装与验证
 
-1. 将 `macos/xiaoeskill` 复制到控制器使用的技能目录（例如
-   `<skill-install-root>/xiaoeskill`）。确保 `runtime/` 与 `references/` 和
-   `SKILL.md` 位于同一包内。
-2. 安装 Python 3.10+；验证 `python3 --version`。
-3. 安装 `ffmpeg` 与 `ffprobe`；验证二者均可执行。
-4. 安装本地 `whisper.cpp` CLI 和你获准使用、单独下载的模型；不要提交模型。
-5. 如需浏览器 HLS bridge，安装 Node.js 18+ 并配置控制器支持的浏览器 bridge。
-   不要导出 Cookie 或浏览器存储。
-6. 阅读 [`CUSTOMIZATION.md`](CUSTOMIZATION.md)，在处理回放前设置数据/任务、
-   浏览器、可执行文件/模型、音频和 Obsidian 选项。
+先让接收者 Agent 从自己的配置发现并报告 skill root，再由操作者确认路径；没有
+确认就停止，不要猜测。PowerShell、平台选择、工具检查、browser-HLS 降级状态和
+首次 smoke check 都在 [`docs/INSTALLATION.md`](docs/INSTALLATION.md)。完整的本地
+数据/工具/浏览器/音频/Obsidian 选择在 [`CUSTOMIZATION.md`](CUSTOMIZATION.md)。
 
-快速检查：
-
-```sh
-python3 shared/checks/verify_package.py
-python3 -m py_compile macos/xiaoeskill/runtime/*.py
-```
-
-## Windows 安装
-
-1. 将 `windows/xiaoeskill` 复制到控制器使用的技能目录（例如
-   `<skill-install-root>\xiaoeskill`）。确保 `runtime\` 与 `references\` 和
-   `SKILL.md` 位于同一包内。
-2. 安装 Python 3.10+；验证 `py -3 --version`。
-3. 安装 `ffmpeg.exe` 与 `ffprobe.exe`；验证它们已在 `PATH`，或按
-   [`CUSTOMIZATION.md`](CUSTOMIZATION.md) 设置明确的环境变量。
-4. 安装本地 `whisper.cpp` CLI 和你获准使用、单独下载的模型；不要提交模型。
-5. 如需浏览器 HLS bridge，安装 Node.js 18+ 并配置控制器支持的浏览器 bridge。
-   不要导出 Cookie 或浏览器存储。
-6. 阅读 [`CUSTOMIZATION.md`](CUSTOMIZATION.md)，在处理回放前设置数据/任务、
-   浏览器、可执行文件/模型、音频和 Obsidian 选项。
-
-PowerShell 快速检查：
+仓库级检查（在仓库根目录）：
 
 ```powershell
 py -3 shared/checks/verify_package.py
 py -3 -m py_compile (Get-ChildItem windows/xiaoeskill/runtime/*.py)
 ```
 
+macOS 使用 `python3` 运行同名命令即可。安装成功只证明包结构和本地检查通过，不
+代表账户登录、课程授权、媒体获取或 Obsidian 发布已经完成。
+
+## Codex Browser 优先，但必须满足契约
+
+Codex Browser 只能读取一个已登录、已获准的可见回放页：标题、日期、正文、回放 ID
+和小范围 video 状态。page-asset inventory 只是候选证据，不能单独证明媒体导出。
+浏览器 HLS 还要求在同一会话中**新观察到一个** clear、VOD、获准的 manifest，并
+取得本次个人离线备份确认；不得读取 Cookie、localStorage、sessionStorage、隐藏
+Token、播放器内部数据或 DRM。
+
+如果浏览器工具、明确 CDP endpoint、登录态、manifest 或安全交接无法验证，记录
+`BROWSER_HLS_UNAVAILABLE`，按本地文件 → 可见官方导出 → page-asset → 官方 API →
+获准系统音频的顺序降级。前五项不可用且没有合法音频输入时，记录
+`MEDIA_ACQUISITION_BLOCKED`；“浏览器降级”不是成功，也不允许绕过登录、购买、反爬
+或 DRM。
+
 ## 可移植配置
 
-只有在没有提供环境变量时，runtime 才会根据当前主机用户目录推导默认值。
-为了让安装可复现，请显式设置以下变量：
+只有在没有提供环境变量时，runtime 才会根据当前主机用户目录推导默认值。为了让
+安装可复现，请由接收者 Agent 发现并由操作者确认以下变量；值只留在本机：
 
 | 变量 | 用途 |
 |---|---|
@@ -83,22 +83,19 @@ py -3 -m py_compile (Get-ChildItem windows/xiaoeskill/runtime/*.py)
 | `XIAOESKILL_OBSIDIAN_VAULT` | 操作者选择的主库 |
 | `XIAOESKILL_OBSIDIAN_MIRROR` | 操作者选择的可选镜像库 |
 
-这里的路径只是示例/占位符。runtime 不假设任何个人绝对路径，以上变量值也
-不会写入仓库。
+这些路径只是示例/占位符。若目标 Agent 无法发现或验证某项，必须写
+`information missing`，不能编造个人目录。
 
 ## 授权、隐私与安全边界
 
-技能只处理操作者已经能够访问且获准处理的回放，不是登录、爬虫、绕过付费墙、
-恢复凭据或解除 DRM 的工具。媒体获取按离线优先顺序执行：本地文件、可见的
-官方下载/导出、授权的浏览器 page-asset、明确确认个人离线备份后观察到的单个
-clear-HLS VOD、操作者控制的官方 API，最后才是明确批准的正常播放音频捕获。
-如果前五条路径都不可用，必须记录 `MEDIA_ACQUISITION_BLOCKED`，不能猜测 URL
-或伪造课程内容。
+技能只处理操作者已经能够访问且获准处理的回放，不是登录、爬虫、绕过付费墙、恢复
+凭据或解除 DRM 的工具。媒体获取按离线优先顺序执行；如果前五条路径都不可用，
+必须记录 `MEDIA_ACQUISITION_BLOCKED`，不能猜测 URL 或伪造课程内容。
 
 不得读取或导出 Cookie、localStorage、sessionStorage、历史记录、凭据、隐藏 Token、
 播放器内部数据或 DRM 材料；不得把媒体、逐字稿、签名 URL、密钥、许可证或浏览器
-存储上传到外部服务。HLS 下载器会拒绝加密/密钥请求、非 VOD、私有或保留地址、
-不安全跳转和媒体时长不匹配，并只写入脱敏状态、哈希、计数与时长。
+存储上传到外部服务。HLS 下载器会拒绝加密/密钥请求、非 VOD、私有或保留地址、不安全
+跳转和媒体时长不匹配，并只写入脱敏状态、哈希、计数与时长。
 
 处理结果、浏览器数据和任务文件默认留在本机；不要把完整逐字稿或详细日志粘贴到
 Agent 上下文或公开 issue。技能不会创建 cron、服务、启动钩子、watchdog 或后台
@@ -107,8 +104,9 @@ worker。详见平台包中的 `references/`，以及安装后必须完成的
 
 ## 检查与许可证
 
-仓库内的 focused checker 会验证双平台包结构与 parity、路径解析、文档链接、私有
-绝对路径/secret 缺失，以及 Windows 包的平台边界。发布前请从仓库根目录运行：
+仓库内的 focused checker 会验证双平台包结构与 parity、路径解析、文档链接、
+私有绝对路径/secret 缺失、Windows 平台边界，以及多 Agent/浏览器契约/安装发现文档
+是否完整。发布前请从仓库根目录运行：
 
 ```sh
 python3 shared/checks/verify_package.py
