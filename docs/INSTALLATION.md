@@ -1,8 +1,8 @@
 # 安装与首轮验证（Windows 优先）
 
-这份说明面向把公开 `xiaoeskill` 安装到自己 Agent 的接收者。先发现目标 Agent
-实际支持的路径、命令和浏览器，再复制匹配平台的包；不要猜朋友的 skill root、
-浏览器端口或 Obsidian 目录，也不要覆盖未确认的已有安装。
+这份说明用于在当前主机安装公开的 `xiaoeskill`。先发现本机 Agent 实际支持的
+路径、命令和浏览器，再复制匹配平台的包；不要猜其他设备的 skill root、浏览器端口
+或 Obsidian 目录，也不要覆盖未确认的已有安装。
 
 ## 0. 安装前：让目标 Agent 先自报
 
@@ -32,7 +32,7 @@ node --version
 ```
 
 `node` 仅在确实使用浏览器 bridge 时需要；不存在时可继续离线路线。再让目标
-Agent 从自己的配置报告 `$SkillRoot`，由操作者确认后再赋值：
+Agent 从自己的配置报告 `$SkillRoot`，由使用者确认后再赋值：
 
 ```powershell
 $SkillRoot = Read-Host "粘贴 Agent 报告并由你确认的 skill root"
@@ -42,7 +42,7 @@ if ([string]::IsNullOrWhiteSpace($SkillRoot) -or
 }
 ```
 
-不要把朋友机器上的路径替换进 `$SkillRoot`。若目标已经存在，先停止并由操作者
+不要把其他设备上的路径替换进 `$SkillRoot`。若目标已经存在，先停止并由使用者
 决定备份/迁移；不要静默覆盖：
 
 ```powershell
@@ -70,7 +70,7 @@ checker 必须通过，且不能因为个人路径、secret-like 文本或 Windo
 
 ### 1.3 设置本机选择并做 writable smoke check
 
-以下值由接收者自己选择；不要把示例目录当默认真值：
+以下值由使用者在本机选择；不要把示例目录当默认真值：
 
 ```powershell
 $env:XIAOESKILL_DATA_DIR = "<你确认的私有数据目录>"
@@ -103,7 +103,7 @@ command -v ffprobe || true
 node --version || true
 ```
 
-请目标 Agent 从其配置报告 skill root，再由操作者确认并显式传入：
+请本机 Agent 从其配置报告 skill root，再由使用者确认并显式传入：
 
 ```sh
 read -r XIAOESKILL_INSTALL_ROOT
@@ -160,7 +160,7 @@ Obsidian 选项。macOS 音频降级需要经批准的系统音频设备（例�
 3. 数据/jobs、模型、主 vault/mirror 的存在性与可写性；
 4. 浏览器契约结果和降级状态；
 5. 音频设备（若启用）名称/采样率；
-6. 仍缺失的输入和下一步需要操作者确认的事项。
+6. 仍缺失的输入和下一步需要使用者确认的事项。
 
 没有这些证据就只算“安装候选”，不算“可处理回放”。完整安全边界仍以各平台
 `SKILL.md` 和 `references/` 为准。

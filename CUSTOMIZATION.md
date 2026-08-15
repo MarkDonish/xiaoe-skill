@@ -1,17 +1,17 @@
 # 安装后的本地定制清单
 
-这个包故意不携带个人配置。首次处理真实回放前，接收者必须在目标主机完成以下
-每一项选择和验证；清单中的值只留在本机，不要提交回公共仓库。这里不请求凭据、
+这个包不携带个人配置。首次处理真实回放前，请在当前主机完成以下每一项选择和
+验证；清单中的值只留在本机，不要提交回公共仓库。这里不请求凭据、
 Cookie、Token 或浏览器存储。
 
 ## 1. 安装位置与包副本
 
-- 让目标 Agent 从自己的配置发现 skill root，由操作者确认后再复制**一个**平台包：
+- 让本机 Agent 从自己的配置发现 skill root，由使用者确认后再复制**一个**平台包：
   `macos/xiaoeskill` 或 `windows/xiaoeskill`。
 - 保持 `SKILL.md`、`runtime/`、`references/` 和 `agents/openai.yaml` 在同一包内；
   `shared/` 只用于 parity/checker，不作为第三个技能安装。
 - 目标目录若已存在，先人工决定备份/迁移，不要静默覆盖。
-- 不要把朋友机器的 skill 目录、浏览器 profile、缓存或 job tree 复制进仓库，也不
+- 不要把其他设备的 skill 目录、浏览器 profile、缓存或 job tree 复制进仓库，也不
   要把仓库路径当成目标主机的默认路径。
 
 ## 2. 数据与任务路径
@@ -38,10 +38,10 @@ Cookie、Token 或浏览器存储。
 
 ## 4. 浏览器选择与能力契约
 
-- 选择能显示操作者本人已授权回放页的宿主浏览器整合。Codex 优先使用 Codex
+- 选择能显示使用者本人已授权回放页的宿主浏览器整合。Codex 优先使用 Codex
   Browser；其他 Agent 只有在自己的浏览器契约通过后才可复用浏览器路线。
-- 由目标 Agent 报告并由操作者确认 `XIAOESKILL_BROWSER_CDP_URL`（如该宿主使用
-  CDP）；不要猜端口、进程、profile 或朋友的登录态。
+- 由本机 Agent 报告并由使用者确认 `XIAOESKILL_BROWSER_CDP_URL`（如该宿主使用
+  CDP）；不要猜端口、进程、profile 或其他设备的登录状态。
 - 只选择一个可见 URL 或回放 ID 对应的回放标签页。不得使用无登录态 profile，
   不得导出 Cookie、localStorage、sessionStorage、历史或隐藏播放器数据。
 - HLS acquisition 需要本次作业新取得的个人离线备份确认；`distribution` 仍为
@@ -55,7 +55,7 @@ Cookie、Token 或浏览器存储。
 
 - 优先顺序是本地媒体、可见官方下载/导出、授权 page-asset、授权 clear-HLS 和
   文档化官方 API；正常播放系统音频仅为最后路线。
-- 只有操作者明确接受实时播放时长和输出设备影响，才选择系统音频捕获；必须先
+- 只有使用者明确接受实时播放时长和输出设备影响，才选择系统音频捕获；必须先
   获得捕获设备和时长批准。
 - **macOS**：选择并验证获准的系统音频设备（例如 BlackHole 2ch），确认设备名称
   和采样率；详见 `macos/xiaoeskill/references/audio-transcription.md`。
@@ -72,7 +72,7 @@ Cookie、Token 或浏览器存储。
 - 只通过 renderer 的显式 `--library-name` 选择课程库名称。读者单笔记和详细伴随
   目录应追加写入，不自动删除旧笔记。
 - 在进入 `COMPLETE` 前，用 `validate_vault_mirror.py` 验证主库/镜像的 hash parity。
-- 没有操作者明确提供的 vault 路径或个人上下文时，使用 `information missing`；
+- 没有使用者明确提供的 vault 路径或个人上下文时，使用 `information missing`；
   不创建、猜测或复制个人文件夹。
 
 ## 7. 隐私与保留
@@ -85,7 +85,7 @@ Cookie、Token 或浏览器存储。
 
 ## 8. 许可与第三方选择
 
-- 仓库使用 MIT License。接收者仍需确认 ffmpeg、whisper.cpp、模型权重、浏览器整合、
+- 仓库使用 MIT License。使用者仍需确认 ffmpeg、whisper.cpp、模型权重、浏览器整合、
   音频设备、Obsidian 和课程内容各自的许可/条款。
 - 没有权利人的明确许可，不要再分发课程媒体或派生笔记。内置 HLS 授权回执有意将
   distribution 记为 `prohibited`。

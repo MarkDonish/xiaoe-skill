@@ -1,23 +1,24 @@
-# 小鹅通多 Agent 本地课程处理技能
+# 小鹅通课程本地处理 Skill
 
-这是一个可公开发布、离线优先的多 Agent 技能仓库：把操作者已经获准访问的一场
-小鹅通回放，处理为本地逐字稿、受边界约束的课程产物，再写入操作者指定的
-Obsidian 笔记库。Codex 是首选入口，Codex Browser 是首选浏览器整合；其他 Agent
-只有在自己的宿主能力满足[兼容性契约](docs/AGENT_COMPATIBILITY.md)并完成新鲜验证
-时，才能复用同一份本地流水线。能力未验证时，浏览器 HLS 明确不可用，转到本地
-媒体/官方导出或报告阻塞，不会猜朋友的路径、端口或登录态。
+这是一个面向多 Agent 的本地优先 Skill：将使用者已获授权的小鹅通回放，或使用者提供的
+本地媒体/官方导出，在本机处理为逐字稿和课程笔记，并写入指定的 Obsidian 笔记库。
 
-## 支持边界一览
+推荐通过 Codex 使用；其他具备 Skill 加载、文件读写和本地工具能力的 Agent 也可接入。
+浏览器采集是可选能力：只有已授权的可见回放页与浏览器契约都能验证时，才会使用浏览器
+路线；否则直接使用本地媒体或官方导出。技能不会假定任意设备的路径、端口、浏览器
+profile 或登录状态；条件缺失时会明确说明降级或阻塞原因，不做猜测。
 
-| 能力层 | 适用对象 | 浏览器路线 | 最小交付 |
+## 使用方式与能力要求
+
+| 使用方式 | 所需能力 | 内容输入 | 可交付结果 |
 | --- | --- | --- | --- |
-| Codex（优先） | 有 Codex Browser、文件读写和本地 shell 的 Codex | 满足显式浏览器契约时优先走可见回放页；否则自动回到离线优先顺序 | 本地媒体/转写/Obsidian 目标均由操作者确认 |
-| 宿主原生 skill agent | 有自己的 skill loader、工具、浏览器/音频/vault 适配器的 Agent | 由该宿主逐项验证；工具存在不等于有小鹅通登录态 | 宿主路径、工具和目标目录的验证证据 |
-| 通用 agent | 无可验证浏览器或完整本地工具契约的 Agent | 不支持浏览器 HLS，只接收操作者提供的本地媒体或官方导出 | 离线流水线结果，或 `information missing`/`MEDIA_ACQUISITION_BLOCKED` |
+| Codex（推荐） | 文件读写和本地 shell；Codex Browser 为可选能力 | 已授权的可见回放页，或本地媒体/官方导出 | 本地逐字稿、课程笔记及已确认的 Obsidian 写入 |
+| 其他原生 Skill Agent | 自己的 Skill loader、文件读写和所需本地工具 | 本机浏览器契约通过后使用可见回放页；否则使用本地媒体/官方导出 | 同上，并记录路径、工具和目标目录的验证结果 |
+| 仅支持离线处理的 Agent | 本地文件读写和转写工具 | 本地媒体或官方导出 | 离线处理结果；缺少合法输入时报告 `information missing` 或 `MEDIA_ACQUISITION_BLOCKED` |
 
-具体的契约字段、降级状态和可复制 onboarding prompt 见
-[`docs/AGENT_COMPATIBILITY.md`](docs/AGENT_COMPATIBILITY.md)。安装时先看
-[`docs/INSTALLATION.md`](docs/INSTALLATION.md)，不要假设另一个人的 Agent root。
+具体的兼容性字段、降级状态和可复制 onboarding prompt 见
+[`docs/AGENT_COMPATIBILITY.md`](docs/AGENT_COMPATIBILITY.md)。安装前请阅读
+[`docs/INSTALLATION.md`](docs/INSTALLATION.md)，并只使用当前主机已发现并确认的 skill root。
 
 ## 包结构
 
@@ -34,9 +35,9 @@ docs/               # Agent 兼容性契约与按主机安装/验证流程
 包内 runtime 是有意复制的，因此复制任一平台目录时不依赖仓库相对路径。`shared/`
 是审阅与一致性检查副本，不要把它作为第三个技能包安装。
 
-## Windows-first 安装与验证
+## 安装与首轮验证（Windows 优先）
 
-先让接收者 Agent 从自己的配置发现并报告 skill root，再由操作者确认路径；没有
+先让本机 Agent 从自己的配置发现并报告 skill root，再由使用者确认路径；没有
 确认就停止，不要猜测。PowerShell、平台选择、工具检查、browser-HLS 降级状态和
 首次 smoke check 都在 [`docs/INSTALLATION.md`](docs/INSTALLATION.md)。完整的本地
 数据/工具/浏览器/音频/Obsidian 选择在 [`CUSTOMIZATION.md`](CUSTOMIZATION.md)。
@@ -68,7 +69,7 @@ Token、播放器内部数据或 DRM。
 ## 可移植配置
 
 只有在没有提供环境变量时，runtime 才会根据当前主机用户目录推导默认值。为了让
-安装可复现，请由接收者 Agent 发现并由操作者确认以下变量；值只留在本机：
+安装可复现，请由本机 Agent 发现并由使用者确认以下变量；值只留在本机：
 
 | 变量 | 用途 |
 |---|---|
@@ -80,15 +81,15 @@ Token、播放器内部数据或 DRM。
 | `XIAOESKILL_CHUNKER` | 可选的分块器覆盖路径 |
 | `XIAOESKILL_PYTHON` | Node bridge 使用的 Python 命令 |
 | `XIAOESKILL_BROWSER_CDP_URL` | 使用浏览器时的明确 CDP endpoint |
-| `XIAOESKILL_OBSIDIAN_VAULT` | 操作者选择的主库 |
-| `XIAOESKILL_OBSIDIAN_MIRROR` | 操作者选择的可选镜像库 |
+| `XIAOESKILL_OBSIDIAN_VAULT` | 使用者选择的主库 |
+| `XIAOESKILL_OBSIDIAN_MIRROR` | 使用者选择的可选镜像库 |
 
 这些路径只是示例/占位符。若目标 Agent 无法发现或验证某项，必须写
 `information missing`，不能编造个人目录。
 
 ## 授权、隐私与安全边界
 
-技能只处理操作者已经能够访问且获准处理的回放，不是登录、爬虫、绕过付费墙、恢复
+技能只处理使用者已经能够访问且获准处理的回放，不是登录、爬虫、绕过付费墙、恢复
 凭据或解除 DRM 的工具。媒体获取按离线优先顺序执行；如果前五条路径都不可用，
 必须记录 `MEDIA_ACQUISITION_BLOCKED`，不能猜测 URL 或伪造课程内容。
 
